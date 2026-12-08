@@ -637,12 +637,31 @@ def open_preview_flow(
     print(f"\nPre-visualizacao encerrada. Arquivos baixados nesta sessao: {summary.get('downloaded_count', 0)}")
 
 
+def open_local_wallpaper_flow(output_dir: str | Path):
+    """Abre a janela interativa para navegar e aplicar wallpapers ja baixados."""
+    try:
+        from preview_gui import open_local_wallpaper_window
+    except ImportError as exc:
+        print(f"\nErro ao carregar interface grafica ({exc}).")
+        print("Execute 'instalar.bat' para instalar as dependencias necessarias (Pillow).")
+        return
+
+    target_dir = Path(output_dir)
+    print(f"\nAbrindo janela de wallpapers baixados em: {target_dir}")
+    summary = open_local_wallpaper_window(initial_dir=target_dir)
+    if summary.get("wallpaper_applied") and summary.get("applied_path"):
+        print(f"\nPapel de parede aplicado: {summary['applied_path']}")
+    else:
+        print("\nVisualizacao de wallpapers baixados encerrada.")
+
+
 def run_preview_menu(downloader: UHDPaperDownloader, output_dir: str):
     """Submenu para escolher a fonte dos wallpapers para pre-visualizacao"""
     print("\n  Origem para pre-visualizacao:")
     print("  [1] Pagina principal")
     print("  [2] Por categoria")
     print("  [3] Por URL especifica")
+    print("  [4] Wallpapers ja baixados (pasta local)")
     print("  [0] Voltar")
 
     sub = input("\n  Escolha: ").strip()
@@ -689,6 +708,9 @@ def run_preview_menu(downloader: UHDPaperDownloader, output_dir: str):
         }]
         open_preview_flow(downloader, items, Path(output_dir), ["4K"])
 
+    elif sub == "4":
+        open_local_wallpaper_flow(output_dir)
+
 
 def main():
     apply_windows_console_icon()
@@ -700,11 +722,12 @@ def main():
         print_banner()
         print(f"  Pasta de saida: {output_dir}\n")
         print("  [1] Visualizar, setar e baixar wallpapers (Janela)")
-        print("  [2] Listar wallpapers disponiveis")
-        print("  [3] Baixar da pagina principal")
-        print("  [4] Baixar por categoria")
-        print("  [5] Baixar wallpaper por URL")
-        print("  [6] Configurar pasta de saida")
+        print("  [2] Setar wallpaper ja baixado (Janela)")
+        print("  [3] Listar wallpapers disponiveis")
+        print("  [4] Baixar da pagina principal")
+        print("  [5] Baixar por categoria")
+        print("  [6] Baixar wallpaper por URL")
+        print("  [7] Configurar pasta de saida")
         print("  [0] Sair")
         print()
 
@@ -714,7 +737,7 @@ def main():
             print("\n  Tchau!")
             break
 
-        elif opcao == "6":
+        elif opcao == "7":
             nova = input("\n  Nova pasta de saida: ").strip()
             if nova:
                 output_dir = nova
@@ -727,13 +750,17 @@ def main():
             input("\n  Pressione Enter para continuar...")
 
         elif opcao == "2":
+            open_local_wallpaper_flow(output_dir)
+            input("\n  Pressione Enter para continuar...")
+
+        elif opcao == "3":
             if downloader is None:
                 downloader = UHDPaperDownloader(output_dir=output_dir)
             limit = get_limit()
             downloader.list_wallpapers(limit=limit or 10)
             input("\n  Pressione Enter para continuar...")
 
-        elif opcao == "3":
+        elif opcao == "4":
             if downloader is None:
                 downloader = UHDPaperDownloader(output_dir=output_dir)
             resolutions = get_resolutions()
@@ -749,7 +776,7 @@ def main():
                 downloader.download_all(resolutions, limit)
             input("\n  Pressione Enter para continuar...")
 
-        elif opcao == "4":
+        elif opcao == "5":
             print(f"\n  Categorias: {', '.join(UHDPaperDownloader.CATEGORIES)}")
             cat = input("  Digite a categoria: ").strip()
             if not cat:
@@ -768,7 +795,7 @@ def main():
                 downloader.download_category(cat, resolutions, limit)
             input("\n  Pressione Enter para continuar...")
 
-        elif opcao == "5":
+        elif opcao == "6":
             url = input("\n  Cole a URL do wallpaper: ").strip()
             if not url:
                 continue
